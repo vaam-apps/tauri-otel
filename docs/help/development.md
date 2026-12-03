@@ -4,19 +4,7 @@ Working on the plugin itself. The repository is one Rust crate at the root and
 one npm package for the webview (`guest-js/`), released together by
 release-please under one `vX.Y.Z` tag.
 
-| path                           | what                                                                     |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| `src/lib.rs`                   | `Builder`, `OtelExt`, setup and the subscriber install                   |
-| `src/propagation.rs`           | `TraceParent`: parsing, `parent_of`, the IPC `CommandArg`                |
-| `src/floor.rs`, `src/layer.rs` | the export floor, the breadcrumb ring, the `tracing` to log-record layer |
-| `src/pipeline.rs`              | exporters, `Status`, bounded flush and shutdown                          |
-| `src/webview.rs`               | the page's spans and records, re-exported with their own ids             |
-| `guest-js/`                    | the TypeScript package: `exporter`, `log`, `propagation`, `wire`         |
-| `permissions/default.toml`     | `otel:default`                                                           |
-| `tests/end_to_end.rs`          | a mock app through the real ACL into a loopback OTLP receiver            |
-| `fixtures/wire-span.json`      | the wire span both the Rust and TypeScript suites read                   |
-| `skills/tauri-otel/SKILL.md`   | the agent skill for wiring and debugging the plugin                      |
-| `docs/`                        | this site                                                                |
+The code map is in [the building block view](/architecture/05-building-block-view).
 
 ## Verifying a change
 
