@@ -1,9 +1,6 @@
-# Design notes
+# Solution strategy
 
-The reasoning behind the choices that are not obvious from the API. The
-[README](https://github.com/vaam-apps/tauri-otel/blob/main/README.md) carries
-the same notes, and the study of the existing Tauri telemetry plugins that led
-to writing this one.
+The reasoning behind the choices that are not obvious from the API.
 
 ## Why webview spans keep their own ids
 

@@ -61,5 +61,5 @@ that uses the plugin:
 npx skills add vaam-apps/tauri-otel --skill tauri-otel
 ```
 
-Update it in the same pull request as any change to the behaviour it
-describes.
+It is verified against a named release, and says so at the top. Update it in
+the same pull request as any change to the behaviour it describes.

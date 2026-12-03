@@ -32,8 +32,9 @@
 //! build all end in [`Status::LocalOnly`], and a collector that is unreachable
 //! at export time costs a background thread a timeout and nothing else.
 //!
-//! The README carries the reasoning behind each default, and what the plugin
-//! deliberately does not do (metrics, offline buffering).
+//! The architecture pages in `docs/architecture/` carry the reasoning behind
+//! each default, and what the plugin deliberately does not do (metrics,
+//! offline buffering).
 
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
