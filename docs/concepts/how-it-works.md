@@ -1,8 +1,8 @@
 # How it works
 
-The page never talks to the collector. Everything leaves through the Rust
-side's exporters, so there is no CORS to configure on the collector, no second
-identity to keep in step, and one floor over both halves of the app.
+The page never talks to the collector. Everything leaves through the Rust side's
+exporters. So there is no CORS to configure on the collector and no second
+identity to keep in step. One floor covers both halves of the app.
 
 ```text
 webview (OpenTelemetry-JS)          Rust (tracing)
@@ -76,7 +76,7 @@ Every span and log record, from either half, is reported under one resource.
 | `telemetry.distro.*`, `telemetry.sdk.*`         | this plugin, and the SDK underneath it                                                                         |
 
 Attributes added with `resource_attribute` win over the detected ones. Two
-things are deliberately not defaulted, service name and environment: a silent
+things are deliberately not defaulted: service name and environment. A silent
 default is how a build comes to report the wrong identity without anyone
 noticing.
 

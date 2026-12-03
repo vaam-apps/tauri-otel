@@ -13,11 +13,11 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 npm ci && npm run typecheck && npm test && npm run build
 ```
 
-- **`tests/end_to_end.rs`** runs a mock Tauri app with the plugin. The app's
-  ACL is resolved from this crate's real `permissions/` and one capability,
-  exactly as `tauri-build` resolves it, so a permission missing from
-  `default.toml` fails here. The test exports to a loopback OTLP/HTTP receiver,
-  un-gzips and decodes the protobuf that actually arrived, and asserts:
+- **`tests/end_to_end.rs`** runs a mock Tauri app with the plugin. The app's ACL
+  is resolved from this crate's real `permissions/` and one capability, exactly
+  as `tauri-build` resolves it. A permission missing from `default.toml` fails
+  here. The test exports to a loopback OTLP/HTTP receiver, un-gzips and decodes
+  the protobuf that actually arrived, and asserts:
   - the command's span continues the page's trace;
   - the page's span keeps its id;
   - a malformed span is dropped and counted;
@@ -47,7 +47,7 @@ pnpm dev
 ```
 
 The version in the install snippets comes from the root `package.json`, which
-release-please bumps on every release; the comment in
+release-please bumps on every release. The comment in
 `docs/.vitepress/config.ts` shows how a page asks for it.
 
 ## Agent skill

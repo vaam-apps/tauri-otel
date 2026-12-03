@@ -64,12 +64,13 @@ fn ping(parent: TraceParent) -> String {
 }
 ```
 
-`TraceParent` is read from the call's `traceparent` IPC header, which the
-page's [`tracedInvoke`](/reference/javascript#tracedinvoke-cmd-args-options)
-sets. It never rejects a call: a missing header and a malformed one both
-produce an empty `TraceParent`, and the span then starts a trace of its own.
+`TraceParent` is read from the call's `traceparent` IPC header, which the page's
+[`tracedInvoke`](/reference/javascript#tracedinvoke-cmd-args-options) sets. It
+never rejects a call. A missing header and a malformed one both produce an empty
+`TraceParent`, and the span then starts a trace of its own.
 
 ::: danger Not #[tracing::instrument] with a call in the body
+
 In `tracing-opentelemetry` 0.34, entering a span starts its OpenTelemetry half,
 and a started span's parent can no longer change. By the time the body of an
 `#[tracing::instrument]` function runs, the call is silently ignored and the
@@ -139,6 +140,6 @@ chain as the reason.
 ## In a layered app
 
 Register the plugin in the app crate that owns the Tauri `Builder`. Never
-register it in a framework-free core library that the app links: the core
-emits plain `tracing` spans and events, and the plugin's subscriber collects
-them like any other.
+register it in a framework-free core library that the app links. The core emits
+plain `tracing` spans and events, and the plugin's subscriber collects them like
+any other.

@@ -21,9 +21,9 @@ through JSON.
 
 ## Why TLS uses bundled roots
 
-`reqwest` 0.13's default rustls roots go through `rustls-platform-verifier`.
-On Android that panics inside the handshake unless a JNI hook ran first. An app
-that gets the hook wrong must still be able to report it, so the telemetry
+`reqwest` 0.13's default rustls roots go through `rustls-platform-verifier`. On
+Android that panics inside the handshake unless a JNI hook ran first. An app
+that gets the hook wrong must still be able to report it. So the telemetry
 client trusts the bundled Mozilla roots (`webpki-roots`) and uses the `ring`
 provider explicitly. It never installs a process-wide crypto provider on the
 app's behalf. The cost: a collector behind a private or interception CA is not
@@ -40,7 +40,7 @@ reactor. The client is built on a thread of its own, because
 
 Shutdown runs on `RunEvent::Exit`, which is the user quitting the app. An
 unbounded shutdown waits out the export timeout against a collector that has
-gone quiet, and to the user that is an app that will not close. Each pipeline
-gets at most one second; whatever has not left after that is dropped. The
-logger shuts down last, so a warning raised while the span exporters shut down
-is still exported.
+gone quiet. To the user, that is an app that will not close. Each pipeline gets
+at most one second; whatever has not left after that is dropped. The logger
+shuts down last, so a warning raised while the span exporters shut down is still
+exported.

@@ -6,7 +6,7 @@ Every log record, from Rust or from the page, passes through one floor
 
 - A record **at or above** the floor is exported.
 - A record **below** it is **withheld** in a short ring (12 records by default,
-  set with `breadcrumbs`), and sent only if an `ERROR` follows while it is
+  set with `breadcrumbs`). It is sent only if an `ERROR` follows while it is
   still there.
 - It then goes as one extra `breadcrumbs` record, emitted just before the
   fault, carrying lines like:
@@ -35,9 +35,9 @@ the page's records) and the message.
   and floor. At the default floor an `INFO` would be withheld, and a quiet
   build could not tell you why it is quiet.
 
-One ring serves both halves of the app, which is why the page's records go
-through the Rust side rather than through a second logger: the trail of an
-error in a Rust command includes what the page was doing just before it.
+One ring serves both halves of the app. That is why the page's records go
+through the Rust side rather than through a second logger. The trail of an error
+in a Rust command then includes what the page was doing just before it.
 
 ## Designing for it
 
@@ -50,13 +50,13 @@ error in a Rust command includes what the page was doing just before it.
 - **Use `WARN` for conditions an operator should see without a failure.** A
   `WARN` carries no breadcrumb trail.
 - **`breadcrumbs(0)` turns the trail off.** Records below the floor are then
-  simply dropped.
+  dropped.
 
 ## Why
 
-The design comes from a mobile client in this organisation that measured its
-own stream: 96.5% of what it shipped was debug and info chatter, one record per
+The design comes from a mobile client in this organisation that measured its own
+stream. 96.5% of what it shipped was debug and info chatter: one record per
 navigation and per state change. That costs the radio on every interaction and
-buys an operator nothing. A floor alone would cut that, and also cut the
-context an error needs to be understood. With breadcrumbs, the context survives
-the cut, and volume scales with faults rather than with use.
+buys an operator nothing. A floor alone would cut that, and also cut the context
+an error needs to be understood. With breadcrumbs, the context survives the cut,
+and volume scales with faults rather than with use.
