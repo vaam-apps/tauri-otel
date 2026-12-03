@@ -34,10 +34,10 @@ default set is
 { "identifier": "main", "windows": ["main"], "permissions": ["otel:default"] }
 ```
 
-Both commands are allowed by default, and neither can do harm: they only hand
-the page's own telemetry to the exporter, which drops what does not parse and
-exports under the app's identity, not the page's. The worst a hostile page
-could do with them is spend the app's collector quota.
+Both commands are allowed by default, and neither can do harm. They only hand
+the page's own telemetry to the exporter. The exporter drops what does not
+parse, and exports under the app's identity, not the page's. The worst a hostile
+page could do with them is spend the app's collector quota.
 
 An app that does not instrument its frontend should leave `otel:default` out
 of its capability rather than narrow it. The Rust half exports either way.

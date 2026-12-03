@@ -79,7 +79,7 @@ That is the [export floor](/concepts/export-floor) working: below `WARN`,
 records are withheld and leave only as a `breadcrumbs` record just before a
 later `ERROR`. If they do not appear even in a trail, the
 [`filter`](/guide/configuration#filter-directives) dropped them before they
-reached the ring: name your crates (and any explicit `target:` strings) in it,
+reached the ring. Name your crates (and any explicit `target:` strings) in it,
 for example `info,my_app=debug`. An unparseable filter falls back to `info` and
 says so in a `WARN` at startup.
 
@@ -87,7 +87,7 @@ says so in a `WARN` at startup.
 
 Not supported. The exporter trusts only the bundled Mozilla roots
 (`webpki-roots`), so a collector behind a private or interception CA is not
-trusted; see [why](/concepts/design-notes#why-tls-uses-bundled-roots). Plain
+trusted; see [why](/architecture/04-solution-strategy#why-tls-uses-bundled-roots). Plain
 `http://` works for a local collector.
 
 ## The last records before quitting are lost
@@ -125,9 +125,8 @@ docker run --rm -p 4318:4318 -v "$PWD/otel-collector.yaml:/etc/otelcol/config.ya
 Use `.endpoint("http://localhost:4318")`. From an Android emulator the host is
 `http://10.0.2.2:4318`.
 
-1. **Check one traced call end to end.** Call a command with `tracedInvoke`.
-   The collector should show the page's `invoke <cmd>` span and the command's
-   span with the same trace id, the command span's parent id being the page
-   span's id.
+1. **Check one traced call end to end.** Call a command with `tracedInvoke`. The
+   collector should show the page's `invoke <cmd>` span and the command's span
+   with the same trace id. The command span's parent id is the page span's id.
 2. **Check the floor.** An `INFO` alone should not arrive. An `INFO` followed
    by an `ERROR` should arrive as a `breadcrumbs` record just before the error.

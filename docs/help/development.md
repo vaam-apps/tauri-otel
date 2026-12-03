@@ -4,19 +4,7 @@ Working on the plugin itself. The repository is one Rust crate at the root and
 one npm package for the webview (`guest-js/`), released together by
 release-please under one `vX.Y.Z` tag.
 
-| path                           | what                                                                     |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| `src/lib.rs`                   | `Builder`, `OtelExt`, setup and the subscriber install                   |
-| `src/propagation.rs`           | `TraceParent`: parsing, `parent_of`, the IPC `CommandArg`                |
-| `src/floor.rs`, `src/layer.rs` | the export floor, the breadcrumb ring, the `tracing` to log-record layer |
-| `src/pipeline.rs`              | exporters, `Status`, bounded flush and shutdown                          |
-| `src/webview.rs`               | the page's spans and records, re-exported with their own ids             |
-| `guest-js/`                    | the TypeScript package: `exporter`, `log`, `propagation`, `wire`         |
-| `permissions/default.toml`     | `otel:default`                                                           |
-| `tests/end_to_end.rs`          | a mock app through the real ACL into a loopback OTLP receiver            |
-| `fixtures/wire-span.json`      | the wire span both the Rust and TypeScript suites read                   |
-| `skills/tauri-otel/SKILL.md`   | the agent skill for wiring and debugging the plugin                      |
-| `docs/`                        | this site                                                                |
+The code map is in [the building block view](/architecture/05-building-block-view).
 
 ## Verifying a change
 
@@ -25,11 +13,11 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 npm ci && npm run typecheck && npm test && npm run build
 ```
 
-- **`tests/end_to_end.rs`** runs a mock Tauri app with the plugin. The app's
-  ACL is resolved from this crate's real `permissions/` and one capability,
-  exactly as `tauri-build` resolves it, so a permission missing from
-  `default.toml` fails here. The test exports to a loopback OTLP/HTTP receiver,
-  un-gzips and decodes the protobuf that actually arrived, and asserts:
+- **`tests/end_to_end.rs`** runs a mock Tauri app with the plugin. The app's ACL
+  is resolved from this crate's real `permissions/` and one capability, exactly
+  as `tauri-build` resolves it. A permission missing from `default.toml` fails
+  here. The test exports to a loopback OTLP/HTTP receiver, un-gzips and decodes
+  the protobuf that actually arrived, and asserts:
   - the command's span continues the page's trace;
   - the page's span keeps its id;
   - a malformed span is dropped and counted;
@@ -59,7 +47,7 @@ pnpm dev
 ```
 
 The version in the install snippets comes from the root `package.json`, which
-release-please bumps on every release; the comment in
+release-please bumps on every release. The comment in
 `docs/.vitepress/config.ts` shows how a page asks for it.
 
 ## Agent skill
@@ -73,5 +61,5 @@ that uses the plugin:
 npx skills add vaam-apps/tauri-otel --skill tauri-otel
 ```
 
-Update it in the same pull request as any change to the behaviour it
-describes.
+It is verified against a named release, and says so at the top. Update it in
+the same pull request as any change to the behaviour it describes.

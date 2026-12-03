@@ -78,9 +78,9 @@ span, if there is one, so it lands in the collector attached to its trace.
 - **Records written in one task leave in one IPC call**, scheduled on a
   microtask. `flushLogs()` sends whatever is queued immediately.
 - **The floor lives on the Rust side.** A `debug` line still crosses the IPC to
-  be withheld there; that is what lets it appear as a breadcrumb behind a later
-  error, including an error in a Rust command. See
-  [Export floor and breadcrumbs](/concepts/export-floor).
+  be withheld there. That is what lets it appear as a breadcrumb behind a later
+  error, including an error in a Rust command. See [Export floor and
+  breadcrumbs](/concepts/export-floor).
 - Page records are reported under the target `webview`, so a query can tell
   them from Rust's.
 
@@ -104,8 +104,8 @@ as the `traceparent` IPC header, and a Rust command that takes a
 continues the same trace.
 
 The span ends when the command settles. A rejected command records the
-exception, marks the span as an error, and is re-thrown unchanged: the wrapper
-observes the call, it never changes its outcome.
+exception, marks the span as an error, and is re-thrown unchanged. The wrapper
+observes the call; it never changes its outcome.
 
 ## `traceHeaders()` and `withTraceparent(headers)`
 

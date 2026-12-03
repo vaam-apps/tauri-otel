@@ -3,7 +3,7 @@
 All configuration is code, on `tauri_plugin_otel::Builder`. Nothing is read
 from the environment: `OTEL_EXPORTER_OTLP_ENDPOINT` and its siblings are
 ignored on purpose (see
-[design notes](/concepts/design-notes#what-it-does-not-do)).
+[design notes](/architecture/01-introduction-and-goals#what-it-does-not-do)).
 
 ```rust
 tauri_plugin_otel::Builder::new("vaam-vendor", "production")
@@ -56,9 +56,9 @@ changes. There is no separate flag.
 ### `export_floor(level)` and `breadcrumbs(n)`
 
 Every log record, from Rust or from the page, passes one floor. A record at or
-above it is exported; one below it is withheld in a ring of `n` records and
-leaves only as a breadcrumb trail just before a later `ERROR`. See
-[Export floor and breadcrumbs](/concepts/export-floor).
+above it is exported. One below it is withheld in a ring of `n` records, and
+leaves only as a breadcrumb trail just before a later `ERROR`. See [Export floor
+and breadcrumbs](/concepts/export-floor).
 
 ### `filter(directives)`
 
@@ -81,10 +81,9 @@ The least severe `tracing` span that is exported. Defaults to `INFO`, so
 ### `sample_ratio(r)`
 
 The head-sampling probability for traces this app starts, `0.0..=1.0`. Values
-outside that range are clamped, and `NaN` means `1.0`. Sampling is
-parent-based, so a span under a sampled webview parent stays sampled: a ratio
-applied independently on each side of the IPC would produce traces missing
-their middle.
+outside that range are clamped, and `NaN` means `1.0`. Sampling is parent-based,
+so a span under a sampled webview parent stays sampled. A ratio applied
+independently on each side of the IPC would produce traces missing their middle.
 
 ### `build_id(id)` and `resource_attribute(kv)`
 

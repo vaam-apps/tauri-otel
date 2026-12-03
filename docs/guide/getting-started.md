@@ -1,10 +1,10 @@
 # Getting started
 
-Wiring the plugin into a Tauri v2 app: depend on one release tag on both
-sides, grant the capability, register the plugin, set up the page, and continue
-the page's trace in your commands. Only the Rust half is required; an app that
-does not instrument its frontend skips the JS package, the capability and the
-last two steps.
+Wiring the plugin into a Tauri v2 app takes five steps. Depend on one release
+tag on both sides. Grant the capability, register the plugin and set up the
+page. Then continue the page's trace in your commands. Only the Rust half is
+required; an app that does not instrument its frontend skips the JS package, the
+capability and the last two steps.
 
 ## 1. Depend on one tag, on both sides
 
@@ -36,9 +36,10 @@ the Rust consumer share one wire format, pinned by
 [`fixtures/wire-span.json`](https://github.com/vaam-apps/tauri-otel/blob/main/fixtures/wire-span.json).
 
 ::: warning pnpm 10 must be allowed to build the JS package
+
 The package is git-hosted and builds `dist-js/` in its `prepare` script, so
-`dist-js/` is never committed. pnpm 10 refuses to run a git-hosted package's
-build scripts until it is allowlisted, and fails the install with
+`dist-js/` is never committed. Until the package is allowlisted, pnpm 10 refuses
+to run its build scripts and fails the install with
 `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`:
 
 ```yaml
@@ -113,10 +114,10 @@ log.info('listing editor opened', { listing: id }) // withheld unless an error f
 await tracedInvoke('save_listing', { draft }) // one trace, page to Rust
 ```
 
-The provider's own resource is ignored: every span is re-stamped with the
-app's resource on the Rust side, so do not configure `service.name` in the
-page. Outside Tauri, in a plain browser during development, every function is
-a quiet no-op, so the same frontend code runs there unchanged.
+The provider's own resource is ignored. Every span is re-stamped with the app's
+resource on the Rust side, so do not configure `service.name` in the page.
+Outside Tauri, in a plain browser during development, every function is a quiet
+no-op, so the same frontend code runs there unchanged.
 
 The [JavaScript API](/reference/javascript) page lists every export.
 
