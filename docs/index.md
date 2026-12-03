@@ -77,4 +77,4 @@ Both are consumed by git tag, not from crates.io or npm. The current release is
 
 It exports traces and logs and nothing else. Metrics, offline buffering and
 configuration from `OTEL_*` environment variables are left out on purpose; see
-[what it does not do](/architecture/04-solution-strategy#what-it-does-not-do).
+[what it does not do](/architecture/01-introduction-and-goals#what-it-does-not-do).

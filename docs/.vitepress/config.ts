@@ -96,6 +96,7 @@ export default defineMd3Config({
       {
         text: "Architecture",
         items: [
+          { text: "Introduction and goals", link: "/architecture/01-introduction-and-goals" },
           { text: "Solution strategy", link: "/architecture/04-solution-strategy" },
         ],
       },
