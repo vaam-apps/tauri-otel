@@ -55,7 +55,7 @@ a sampled webview span stays sampled.
 
 The webview's spans have their own batch processor because they arrive
 finished, with ids that must be kept; see
-[design notes](./design-notes#why-webview-spans-keep-their-own-ids).
+[design notes](/architecture/04-solution-strategy#why-webview-spans-keep-their-own-ids).
 
 The exporter stack's own logging (`opentelemetry`, `reqwest`, `hyper`, `h2`,
 `tower`, `rustls`) never becomes a log record. Forwarding a failed export's

@@ -91,7 +91,12 @@ export default defineMd3Config({
         items: [
           { text: "How it works", link: "/concepts/how-it-works" },
           { text: "Export floor and breadcrumbs", link: "/concepts/export-floor" },
-          { text: "Design notes", link: "/concepts/design-notes" },
+        ],
+      },
+      {
+        text: "Architecture",
+        items: [
+          { text: "Solution strategy", link: "/architecture/04-solution-strategy" },
         ],
       },
       {

@@ -3,7 +3,7 @@
 All configuration is code, on `tauri_plugin_otel::Builder`. Nothing is read
 from the environment: `OTEL_EXPORTER_OTLP_ENDPOINT` and its siblings are
 ignored on purpose (see
-[design notes](/concepts/design-notes#what-it-does-not-do)).
+[design notes](/architecture/04-solution-strategy#what-it-does-not-do)).
 
 ```rust
 tauri_plugin_otel::Builder::new("vaam-vendor", "production")

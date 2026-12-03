@@ -87,7 +87,7 @@ says so in a `WARN` at startup.
 
 Not supported. The exporter trusts only the bundled Mozilla roots
 (`webpki-roots`), so a collector behind a private or interception CA is not
-trusted; see [why](/concepts/design-notes#why-tls-uses-bundled-roots). Plain
+trusted; see [why](/architecture/04-solution-strategy#why-tls-uses-bundled-roots). Plain
 `http://` works for a local collector.
 
 ## The last records before quitting are lost
