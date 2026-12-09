@@ -356,6 +356,10 @@ fn exporters(endpoint: &str, settings: &Settings) -> Result<Exporters> {
 /// platform has to initialise. The cost: a collector behind a private or
 /// interception CA is not trusted. The provider is `ring`, explicitly, so the
 /// plugin never installs a process-wide crypto provider on the app's behalf.
+#[expect(
+    deprecated,
+    reason = "rustls 0.23.48 deprecates the ring provider for lacking post-quantum key exchange; the plugin stays on ring until the provider is chosen again"
+)]
 fn http_client() -> Result<reqwest::blocking::Client> {
     let roots = rustls::RootCertStore {
         roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
