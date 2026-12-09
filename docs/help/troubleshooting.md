@@ -7,9 +7,11 @@ builds print it to stderr:
 my-app 1.4.2 (development) exporting to http://localhost:4318; records at WARN and above
 ```
 
-When nothing is exported it reads `not exporting (<reason>)` instead. From
-Rust, `app.otel().status()` gives the same answer as `Status::Exporting` or
-`Status::LocalOnly { reason }`.
+When nothing is exported it reads `not exporting (<reason>)` instead. When the
+app gave its own `log_exporter` and no endpoint, it reads `handing log records
+to the app's exporter; spans stay local (<reason>)`. From Rust,
+`app.otel().status()` gives the same answer as `Status::Exporting`,
+`Status::AppLogs { reason }` or `Status::LocalOnly { reason }`.
 
 ## Nothing is exported
 

@@ -18,6 +18,7 @@ flowchart LR
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | Webview to Rust, over the Tauri IPC | The `log` and `export_spans` commands, and the `traceparent` IPC header of a `tracedInvoke` call        | [Permissions](/guide/permissions), [How it works](/concepts/how-it-works) |
 | Rust to the collector               | Three pipelines posted to `<endpoint>/v1/traces` and `<endpoint>/v1/logs`, with any configured `header` | [How it works](/concepts/how-it-works#what-goes-over-the-wire)            |
+| Rust to the app's own log exporter  | The log records that pass the floor, when the app gave `log_exporter`; they then never reach the collector | [Configuration](/guide/configuration#log-exporter-exporter)               |
 | TLS to the collector                | The bundled Mozilla roots (`webpki-roots`); a private CA is not trusted                                 | [Solution strategy](./04-solution-strategy#why-tls-uses-bundled-roots)    |
 
 ## Out of scope
