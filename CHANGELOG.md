@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.0](https://github.com/vaam-apps/tauri-otel/compare/v0.1.2...v0.2.0) (2026-12-10)
+
+
+### Features
+
+* hand log records to an exporter the app gives ([#12](https://github.com/vaam-apps/tauri-otel/issues/12)) ([9f8b0ff](https://github.com/vaam-apps/tauri-otel/commit/9f8b0ff585220ebbc62f85c3e329b81e747bf57a))
+
+
+### Documentation
+
+* a documentation site on the vaam-apps Material 3 theme ([#9](https://github.com/vaam-apps/tauri-otel/issues/9)) ([cfc1a24](https://github.com/vaam-apps/tauri-otel/commit/cfc1a243939d1500786d81ef0125a6e25a87c43b))
+* tiny pages, a small arc42 and a short README ([#11](https://github.com/vaam-apps/tauri-otel/issues/11)) ([33580e8](https://github.com/vaam-apps/tauri-otel/commit/33580e8fe83b8dcc59ae19356b845496334de2e4))
+
 ## [0.1.2](https://github.com/vaam-apps/tauri-otel/compare/v0.1.1...v0.1.2) (2026-09-27)
 
 
