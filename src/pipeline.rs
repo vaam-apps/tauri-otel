@@ -38,6 +38,28 @@ pub(crate) struct Settings {
     pub sample_ratio: f64,
     pub export_floor: Level,
     pub breadcrumbs: usize,
+    pub app_logs: Option<AppLogs>,
+}
+
+/// The app's own log exporter ([`crate::Builder::log_exporter`]), kept as a
+/// way to build a logger over it: `LogExporter` is not object-safe, and the
+/// builder has to stay `Clone`.
+#[derive(Clone)]
+pub(crate) struct AppLogs(Arc<dyn Fn(&Resource) -> SdkLoggerProvider + Send + Sync>);
+
+impl AppLogs {
+    pub(crate) fn new<E>(exporter: E) -> Self
+    where
+        E: opentelemetry_sdk::logs::LogExporter + Clone + Send + Sync + 'static,
+    {
+        Self(Arc::new(move |resource| logger(resource, exporter.clone())))
+    }
+}
+
+impl std::fmt::Debug for AppLogs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("AppLogs(..)")
+    }
 }
 
 /// Whether anything leaves the process, and if not, why.
@@ -52,6 +74,14 @@ pub enum Status {
     /// Nothing is exported. Logging to the console, where enabled, goes on.
     LocalOnly {
         /// Why: no endpoint was configured, or the pipeline would not build.
+        reason: String,
+    },
+    /// Log records at or above the floor, breadcrumbs included, go to the
+    /// exporter the app gave ([`crate::Builder::log_exporter`]). The plugin
+    /// sends nothing to a collector itself: spans stay local.
+    AppLogs {
+        /// Why spans stay local: no endpoint was configured, or the span
+        /// pipeline would not build.
         reason: String,
     },
 }
@@ -80,67 +110,64 @@ impl std::fmt::Debug for Otel {
 
 impl Otel {
     /// Builds the exporters. Never fails: an error becomes
-    /// [`Status::LocalOnly`] with the error as the reason.
+    /// [`Status::LocalOnly`] (or [`Status::AppLogs`], when the app gave a log
+    /// exporter) with the error as the reason.
     pub(crate) fn build(settings: &Settings, resource: &Resource) -> Self {
-        let local = |reason: String| Self {
-            status: Status::LocalOnly { reason },
-            tracer: None,
-            logger: None,
-            webview_spans: None,
-            floor: Arc::new(Floor::new(settings.export_floor, 0, None)),
+        let app_logger = settings.app_logs.as_ref().map(|app| (app.0)(resource));
+        let local = |reason: String, logger: Option<SdkLoggerProvider>| {
+            let status = if logger.is_some() {
+                Status::AppLogs { reason }
+            } else {
+                Status::LocalOnly { reason }
+            };
+            Self::assemble(settings, status, None, logger)
         };
         let Some(endpoint) = settings
             .endpoint
             .as_deref()
             .filter(|e| !e.trim().is_empty())
         else {
-            return local("no OTLP endpoint is configured".into());
+            return local("no OTLP endpoint is configured".into(), app_logger);
         };
         match exporters(endpoint, settings) {
-            Ok(exporters) => Self::from_exporters(settings, resource, endpoint, exporters),
-            Err(error) => local(describe(&error)),
+            Ok((spans, webview, logs)) => Self::assemble(
+                settings,
+                Status::Exporting {
+                    endpoint: endpoint.to_owned(),
+                },
+                Some(span_pipeline(settings, resource, spans, webview)),
+                // The app's exporter, when it gave one, replaces the OTLP one:
+                // it owns where its records go, and when.
+                Some(app_logger.unwrap_or_else(|| logger(resource, logs))),
+            ),
+            Err(error) => local(describe(&error), app_logger),
         }
     }
 
-    pub(crate) fn from_exporters<S, W, L>(
+    /// The pipeline from its parts. Without a logger there is nothing to
+    /// carry breadcrumbs to, so the floor keeps none.
+    fn assemble(
         settings: &Settings,
-        resource: &Resource,
-        endpoint: &str,
-        (spans, webview, logs): (S, W, L),
-    ) -> Self
-    where
-        S: opentelemetry_sdk::trace::SpanExporter + 'static,
-        W: opentelemetry_sdk::trace::SpanExporter + 'static,
-        L: opentelemetry_sdk::logs::LogExporter + 'static,
-    {
-        let tracer = SdkTracerProvider::builder()
-            .with_batch_exporter(spans)
-            .with_resource(resource.clone())
-            // Parent-based, so a span under a sampled webview parent stays
-            // sampled: a ratio applied independently on each side of the IPC
-            // produces traces missing their middle.
-            .with_sampler(Sampler::ParentBased(Box::new(Sampler::TraceIdRatioBased(
-                settings.sample_ratio,
-            ))))
-            .build();
-        let mut webview_spans = BatchSpanProcessor::builder(webview).build();
-        webview_spans.set_resource(resource);
-        let logger = SdkLoggerProvider::builder()
-            .with_batch_exporter(logs)
-            .with_resource(resource.clone())
-            .build();
+        status: Status,
+        spans: Option<(SdkTracerProvider, BatchSpanProcessor)>,
+        logger: Option<SdkLoggerProvider>,
+    ) -> Self {
+        let breadcrumbs = if logger.is_some() {
+            settings.breadcrumbs
+        } else {
+            0
+        };
         let floor = Arc::new(Floor::new(
             settings.export_floor,
-            settings.breadcrumbs,
-            Some(logger.logger(SCOPE)),
+            breadcrumbs,
+            logger.as_ref().map(|logger| logger.logger(SCOPE)),
         ));
+        let (tracer, webview_spans) = spans.unzip();
         Self {
-            status: Status::Exporting {
-                endpoint: endpoint.to_owned(),
-            },
-            tracer: Some(tracer),
-            logger: Some(logger),
-            webview_spans: Some(webview_spans),
+            status,
+            tracer,
+            logger,
+            webview_spans,
             floor,
         }
     }
@@ -206,6 +233,43 @@ impl Otel {
             let _ = logger.shutdown_with_timeout(SHUTDOWN_BUDGET);
         }
     }
+}
+
+/// The Rust side's tracer provider, and the processor of the webview's spans.
+fn span_pipeline<S, W>(
+    settings: &Settings,
+    resource: &Resource,
+    spans: S,
+    webview: W,
+) -> (SdkTracerProvider, BatchSpanProcessor)
+where
+    S: opentelemetry_sdk::trace::SpanExporter + 'static,
+    W: opentelemetry_sdk::trace::SpanExporter + 'static,
+{
+    let tracer = SdkTracerProvider::builder()
+        .with_batch_exporter(spans)
+        .with_resource(resource.clone())
+        // Parent-based, so a span under a sampled webview parent stays
+        // sampled: a ratio applied independently on each side of the IPC
+        // produces traces missing their middle.
+        .with_sampler(Sampler::ParentBased(Box::new(Sampler::TraceIdRatioBased(
+            settings.sample_ratio,
+        ))))
+        .build();
+    let mut webview_spans = BatchSpanProcessor::builder(webview).build();
+    webview_spans.set_resource(resource);
+    (tracer, webview_spans)
+}
+
+/// A batching logger over `exporter`, under the app's resource.
+fn logger<L>(resource: &Resource, exporter: L) -> SdkLoggerProvider
+where
+    L: opentelemetry_sdk::logs::LogExporter + 'static,
+{
+    SdkLoggerProvider::builder()
+        .with_batch_exporter(exporter)
+        .with_resource(resource.clone())
+        .build()
 }
 
 fn describe(error: &Error) -> String {
@@ -292,6 +356,10 @@ fn exporters(endpoint: &str, settings: &Settings) -> Result<Exporters> {
 /// platform has to initialise. The cost: a collector behind a private or
 /// interception CA is not trusted. The provider is `ring`, explicitly, so the
 /// plugin never installs a process-wide crypto provider on the app's behalf.
+#[expect(
+    deprecated,
+    reason = "rustls 0.23.48 deprecates the ring provider for lacking post-quantum key exchange; the plugin stays on ring until the provider is chosen again"
+)]
 fn http_client() -> Result<reqwest::blocking::Client> {
     let roots = rustls::RootCertStore {
         roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
@@ -331,6 +399,7 @@ mod tests {
             sample_ratio: 1.0,
             export_floor: Level::WARN,
             breadcrumbs: 12,
+            app_logs: None,
         }
     }
 
@@ -410,6 +479,103 @@ mod tests {
         otel.shutdown();
         let took = started.elapsed();
         assert!(took < Duration::from_secs(5), "shutdown took {took:?}");
+    }
+
+    fn record(level: Level, message: &str) -> crate::floor::Record {
+        crate::floor::Record {
+            level,
+            target: "test".into(),
+            message: message.into(),
+            attributes: Vec::new(),
+            span: None,
+            timestamp: std::time::SystemTime::now(),
+        }
+    }
+
+    fn bodies(exporter: &opentelemetry_sdk::logs::InMemoryLogExporter) -> Vec<String> {
+        exporter
+            .get_emitted_logs()
+            .unwrap()
+            .iter()
+            .filter_map(|log| match log.record.body() {
+                Some(opentelemetry::logs::AnyValue::String(body)) => Some(body.to_string()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// An app that keeps its logs itself gets every record the floor lets
+    /// through, under the app's resource, and spans stay local.
+    #[test]
+    fn an_app_log_exporter_gets_the_records_behind_the_floor() {
+        let exporter = opentelemetry_sdk::logs::InMemoryLogExporter::default();
+        let mut settings = settings(None);
+        settings.app_logs = Some(AppLogs::new(exporter.clone()));
+        let resource = Resource::builder().with_service_name("my-app").build();
+        let otel = Otel::build(&settings, &resource);
+        match otel.status() {
+            Status::AppLogs { reason } => assert!(reason.contains("no OTLP endpoint"), "{reason}"),
+            other => panic!("{other:?}"),
+        }
+        assert!(!otel.is_exporting(), "nothing leaves through the plugin");
+        assert!(otel.tracer().is_none(), "spans stay local");
+
+        otel.floor.offer(record(Level::INFO, "kept for later"));
+        otel.floor.offer(record(Level::WARN, "on its own"));
+        otel.floor.offer(record(Level::ERROR, "it broke"));
+        otel.flush();
+
+        assert_eq!(
+            bodies(&exporter),
+            ["on its own", "breadcrumbs", "it broke"],
+            "the floor and the breadcrumbs did not hold"
+        );
+        let logs = exporter.get_emitted_logs().unwrap();
+        assert_eq!(
+            logs[0]
+                .resource
+                .get(&opentelemetry::Key::from_static_str("service.name")),
+            Some("my-app".into())
+        );
+        otel.shutdown();
+    }
+
+    /// With an endpoint too, spans go to the collector and the log records go
+    /// to the app, not to the collector.
+    #[test]
+    fn an_app_log_exporter_replaces_the_otlp_one_beside_an_endpoint() {
+        let exporter = opentelemetry_sdk::logs::InMemoryLogExporter::default();
+        let mut settings = settings(Some("http://127.0.0.1:9"));
+        settings.app_logs = Some(AppLogs::new(exporter.clone()));
+        let otel = Otel::build(&settings, &Resource::builder().build());
+        assert!(otel.is_exporting(), "{:?}", otel.status());
+        assert!(otel.tracer().is_some());
+        otel.floor.offer(record(Level::ERROR, "to the app"));
+        if let Some(logger) = &otel.logger {
+            let _ = logger.force_flush();
+        }
+        assert_eq!(bodies(&exporter), ["to the app"]);
+        otel.shutdown();
+    }
+
+    /// A bad endpoint still leaves the app's logs flowing, and says why spans
+    /// do not.
+    #[test]
+    fn a_bad_endpoint_keeps_the_app_logs_and_says_why() {
+        let exporter = opentelemetry_sdk::logs::InMemoryLogExporter::default();
+        let mut settings = settings(Some("otel.vaam.store"));
+        settings.app_logs = Some(AppLogs::new(exporter.clone()));
+        let otel = Otel::build(&settings, &Resource::builder().build());
+        match otel.status() {
+            Status::AppLogs { reason } => {
+                assert!(reason.contains("not an absolute http(s) URL"), "{reason}");
+            }
+            other => panic!("{other:?}"),
+        }
+        otel.floor.offer(record(Level::WARN, "still here"));
+        otel.flush();
+        assert_eq!(bodies(&exporter), ["still here"]);
+        otel.shutdown();
     }
 
     /// Building needs no network: an unreachable collector is discovered at

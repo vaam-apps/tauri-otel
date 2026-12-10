@@ -19,6 +19,7 @@ tauri_plugin_otel::Builder::new("vaam-vendor", "production")
 | ------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------- |
 | `new(service_name, deployment_environment_name)` | **required**              | `service.name` and `deployment.environment.name`                                            |
 | `endpoint(url)`                                  | none: nothing is exported | the collector's base URL; `/v1/traces` and `/v1/logs` are appended                          |
+| `log_exporter(exporter)`                         | none: OTLP to `endpoint`  | an exporter of the app's own that receives the log records instead                          |
 | `export_floor(level)`                            | `WARN`                    | the least severe log record exported on its own                                             |
 | `breadcrumbs(n)`                                 | `12`                      | how many withheld records an `ERROR` carries; `0` turns them off                            |
 | `filter(directives)`                             | `info`                    | which spans and events reach the subscriber at all (`EnvFilter` syntax)                     |
@@ -52,6 +53,32 @@ else ends in `Status::LocalOnly`, with the reason.
 
 Not calling it is the off switch: nothing is exported, and nothing else
 changes. There is no separate flag.
+
+### `log_exporter(exporter)`
+
+An `opentelemetry_sdk` `LogExporter` of the app's own, which must be `Clone`.
+The log records go to it instead of to `<endpoint>/v1/logs`. Use it when the
+app decides where its logs go and when: a buffer on disk, a schedule that
+follows the network, an upload signed by the app's own key.
+
+```rust
+tauri_plugin_otel::Builder::new("my-app", "production")
+    .log_exporter(my_buffer.exporter()) // your type, not the plugin's
+    .build()
+```
+
+The floor and the breadcrumbs stay the same. The exporter receives the records
+from Rust and from the page that the collector would have received, under the
+same resource. The plugin batches them and calls `export` on the batch
+thread, so keep it short. The plugin still keeps and retries nothing: what the
+exporter does with a record is the app's code.
+
+Spans do not change. Without `endpoint` they stay local, and the status is
+`Status::AppLogs { reason }`. With `endpoint` they go to the collector, and the
+status is `Status::Exporting`.
+
+An app that forwards only the page's log records grants `otel:allow-log`
+rather than `otel:default`.
 
 ### `export_floor(level)` and `breadcrumbs(n)`
 

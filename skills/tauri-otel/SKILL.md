@@ -109,6 +109,7 @@ tauri::Builder::default()
 | ------------------------------------------------ | ----------------- | ------------------------------------------------------------------- |
 | `new(service_name, deployment_environment_name)` | **required**      | `service.name`, `deployment.environment.name`                       |
 | `endpoint(url)`                                  | none: no export   | the collector's base URL                                            |
+| `log_exporter(exporter)`                         | none              | an app-owned `LogExporter` that receives the log records instead    |
 | `export_floor(level)`                            | `WARN`            | the least severe record exported on its own                         |
 | `breadcrumbs(n)`                                 | `12`              | withheld records an `ERROR` carries; `0` turns them off             |
 | `filter(directives)`                             | `info`            | what reaches the subscriber at all (`EnvFilter` syntax)             |
@@ -268,7 +269,11 @@ a review.
 
 - **Metrics.** A metric reader exports on a timer whether or not anything
   happened.
-- **Offline buffering.** A batch that cannot be sent is dropped after its
+- **Offline buffering in the plugin.** An app that buffers, schedules or
+  signs its log uploads passes its own exporter to `.log_exporter(e)`; the
+  floor still applies, spans stay local without `endpoint`, and the status is
+  `Status::AppLogs { reason }`. Grant `otel:allow-log` alone if the page only
+  logs. In the plugin itself, a batch that cannot be sent is dropped after its
   timeout.
 - **Configuration from the environment.** `OTEL_EXPORTER_OTLP_ENDPOINT` and
   its siblings are ignored. Every setting is explicit in code.

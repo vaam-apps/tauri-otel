@@ -9,7 +9,7 @@ on it renders the full rustdoc. This page is the map.
 | `Builder`         | configures and builds the plugin; see [Configuration](/guide/configuration) |
 | `OtelExt`         | `.otel()` on any Tauri `Manager`: the installed pipeline                    |
 | `Otel`            | the pipeline, managed as Tauri state                                        |
-| `Status`          | `Exporting { endpoint }` or `LocalOnly { reason }`                          |
+| `Status`          | `Exporting { endpoint }`, `AppLogs { reason }` or `LocalOnly { reason }`    |
 | `TraceParent`     | the remote parent a webview call arrived with; a command argument           |
 | `TRACEPARENT`     | `"traceparent"`, the header name                                            |
 | `PLUGIN_NAME`     | `"otel"`, the prefix of the commands and permissions                        |
@@ -105,6 +105,7 @@ use tauri_plugin_otel::{OtelExt as _, Status};
 
 match app.otel().status() {
     Status::Exporting { endpoint } => println!("exporting to {endpoint}"),
+    Status::AppLogs { reason } => println!("logs to the app's exporter; spans local: {reason}"),
     Status::LocalOnly { reason } => println!("not exporting: {reason}"),
     _ => {}
 }

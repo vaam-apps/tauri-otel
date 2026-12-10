@@ -127,6 +127,7 @@ impl Builder {
                 sample_ratio: 1.0,
                 export_floor: Level::WARN,
                 breadcrumbs: floor::DEFAULT_BREADCRUMBS,
+                app_logs: None,
             },
             filter: "info".into(),
             span_level: Level::INFO,
@@ -141,6 +142,29 @@ impl Builder {
     /// else changes. There is no separate flag and there should never be one.
     pub fn endpoint(mut self, endpoint: impl Into<String>) -> Self {
         self.settings.endpoint = Some(endpoint.into());
+        self
+    }
+
+    /// Hands every exported log record to `exporter` instead of the OTLP/HTTP
+    /// one. Use it when the app decides itself where its logs go, and when:
+    /// a buffer on disk, a schedule, a signed upload.
+    ///
+    /// The floor and the breadcrumbs do not change: `exporter` receives the
+    /// same records the collector would, from Rust and from the page, under the
+    /// same resource. Nothing below the floor reaches it on its own.
+    ///
+    /// Spans are not affected. Without [`Builder::endpoint`] they stay local,
+    /// and the status is [`Status::AppLogs`]; with it, they go to the
+    /// collector, and only the log records go to `exporter`.
+    ///
+    /// The plugin batches the records and calls `exporter` on the batch
+    /// processor's own thread. Keep `export` short, and never let it fail
+    /// the app: the plugin does not retry or keep what it refuses.
+    pub fn log_exporter<E>(mut self, exporter: E) -> Self
+    where
+        E: opentelemetry_sdk::logs::LogExporter + Clone + Send + Sync + 'static,
+    {
+        self.settings.app_logs = Some(pipeline::AppLogs::new(exporter));
         self
     }
 
@@ -299,6 +323,9 @@ impl Builder {
         let destination = match otel.status() {
             Status::Exporting { endpoint } => format!("exporting to {endpoint}"),
             Status::LocalOnly { reason } => format!("not exporting ({reason})"),
+            Status::AppLogs { reason } => {
+                format!("handing log records to the app's exporter; spans stay local ({reason})")
+            }
         };
         tracing::warn!(
             target: env!("CARGO_CRATE_NAME"),

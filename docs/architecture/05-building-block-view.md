@@ -21,6 +21,7 @@ flowchart LR
     tl --> col["collector, OTLP/HTTP + gzip"]
     wsp --> col
     floor --> col
+    floor -. "log_exporter, when the app gives one" .-> app["the app's own log exporter"]
 ```
 
 | path                           | what                                                                     |
@@ -33,6 +34,7 @@ flowchart LR
 | `guest-js/`                    | the TypeScript package: `exporter`, `log`, `propagation`, `wire`         |
 | `permissions/default.toml`     | `otel:default`                                                           |
 | `tests/end_to_end.rs`          | a mock app through the real ACL into a loopback OTLP receiver            |
+| `tests/app_log_exporter.rs`    | a mock app whose log records go to an exporter of its own                |
 | `fixtures/wire-span.json`      | the wire span both the Rust and TypeScript suites read                   |
 | `skills/tauri-otel/SKILL.md`   | the agent skill for wiring and debugging the plugin                      |
 | `docs/`                        | this site                                                                |
